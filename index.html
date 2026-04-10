@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Rasmi Latihan JBPM</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+    --primary-red:#b30000;
+    --dark-blue:#2c3e50;
+    --done:#27ae60;
+    --pending:#f39c12;
+    --future:#2980b9;
+}
+
+body {
+    font-family:Arial;
+    background:#f4f7f6;
+    margin:0;
+    padding:20px;
+}
+
+.container {
+    max-width:1200px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:8px;
+    box-shadow:0 0 15px rgba(0,0,0,0.1);
+}
+
+header {
+    text-align:center;
+    border-bottom:4px double var(--primary-red);
+    margin-bottom:20px;
+    padding-bottom:10px;
+}
+
+.logo {
+    width:80px;
+}
+
+h1 { color:var(--primary-red); margin:5px 0; }
+h3 { color:var(--dark-blue); margin:0; }
+
+/* DASHBOARD */
+.dashboard {
+    background:#fafafa;
+    padding:15px;
+    border-radius:5px;
+    margin-bottom:20px;
+}
+
+/* FORM */
+.grid {
+    display:grid;
+    grid-template-columns:1fr 2fr 1fr 1fr;
+    gap:10px;
+}
+
+input, select {
+    padding:8px;
+    width:100%;
+}
+
+/* BUTTON */
+.btn {
+    padding:10px;
+    border:none;
+    color:white;
+    cursor:pointer;
+    border-radius:4px;
+}
+.add { background:var(--done); }
+.print { background:var(--dark-blue); }
+.delete { background:#e74c3c; }
+
+/* TABLE */
+table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+th {
+    background:var(--dark-blue);
+    color:white;
+    padding:10px;
+}
+
+td {
+    border:1px solid #ddd;
+    padding:8px;
+}
+
+.status-done { background:var(--done); color:white; }
+.status-pending { background:var(--pending); color:white; }
+.status-future { background:var(--future); color:white; }
+
+/* SIGN */
+.signature {
+    display:none;
+    justify-content:space-between;
+    margin-top:50px;
+}
+
+.sig-box {
+    text-align:center;
+    width:250px;
+}
+
+.sig-line {
+    border-top:1px solid black;
+    margin-top:60px;
+}
+
+/* PRINT */
+@media print {
+    .no-print { display:none; }
+    .signature { display:flex; }
+    body { background:white; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<img src="https://upload.wikimedia.org/wikipedia/commons/2/25/Logo_Jabatan_Bomba_dan_Penyelamat_Malaysia.png" class="logo">
+<h1>BALAI BOMBA DAN PENYELAMAT KAMUNTING</h1>
+<h3>SISTEM PENGURUSAN LATIHAN TAHUN 2026</h3>
+</header>
+
+<!-- DASHBOARD -->
+<div class="dashboard no-print">
+<h3>📊 Dashboard Latihan</h3>
+<canvas id="chart"></canvas>
+<p>
+Selesai: <b id="done">0</b> |
+Belum: <b id="pending">0</b> |
+Akan Datang: <b id="future">0</b>
+</p>
+</div>
+
+<!-- FORM -->
+<div class="no-print">
+<div class="grid">
+<select id="bulan">
+<option>JANUARI</option><option>FEBRUARI</option><option>MAC</option>
+<option>APRIL</option><option>MEI</option><option>JUN</option>
+<option>JULAI</option><option>OGOS</option><option>SEPTEMBER</option>
+<option>OKTOBER</option><option>NOVEMBER</option><option>DISEMBER</option>
+</select>
+
+<input id="latihan" placeholder="Nama Latihan">
+<input id="tarikh" placeholder="Tarikh">
+<input id="sasaran" placeholder="Sasaran">
+</div>
+
+<br>
+
+<button class="btn add" onclick="tambah()">+ Tambah</button>
+<button class="btn print" onclick="window.print()">Cetak</button>
+</div>
+
+<br>
+
+<table>
+<thead>
+<tr>
+<th>Bulan</th>
+<th>Latihan</th>
+<th>Tarikh</th>
+<th>Sasaran</th>
+<th>Status</th>
+<th class="no-print">Tindakan</th>
+</tr>
+</thead>
+
+<tbody id="table"></tbody>
+</table>
+
+<!-- SIGNATURE -->
+<div class="signature">
+<div class="sig-box">
+<p>Disediakan oleh:</p>
+<div class="sig-line">(PEGAWAI LATIHAN)</div>
+</div>
+
+<div class="sig-box">
+<p>Disahkan oleh:</p>
+<div class="sig-line">(KETUA BALAI)</div>
+</div>
+</div>
+
+</div>
+
+<script>
+let chart;
+
+function initChart(){
+    chart=new Chart(document.getElementById('chart'),{
+        type:'bar',
+        data:{
+            labels:['Selesai','Belum','Akan Datang'],
+            datasets:[{data:[0,0,0]}]
+        }
+    });
+}
+
+function tambah(){
+    let b=bulan.value,l=latihan.value,t=tarikh.value,s=sasaran.value;
+
+    if(l==""||t==""){ alert("Isi maklumat"); return; }
+
+    let row=document.createElement('tr');
+
+    row.innerHTML=`
+    <td>${b}</td>
+    <td>${l}</td>
+    <td>${t}</td>
+    <td>${s}</td>
+    <td>
+        <select onchange="status(this)">
+            <option value="future">Akan Datang</option>
+            <option value="pending">Belum</option>
+            <option value="done">Selesai</option>
+        </select>
+    </td>
+    <td class="no-print">
+        <button class="btn delete" onclick="padam(this)">Padam</button>
+    </td>`;
+
+    table.appendChild(row);
+
+    status(row.querySelector('select'));
+    kira();
+
+    latihan.value=""; tarikh.value=""; sasaran.value="";
+}
+
+function status(s){
+    let td=s.parentElement;
+    td.className="";
+
+    if(s.value=="done") td.classList.add('status-done');
+    else if(s.value=="pending") td.classList.add('status-pending');
+    else td.classList.add('status-future');
+
+    kira();
+}
+
+function padam(btn){
+    if(confirm("Padam?")){
+        btn.closest('tr').remove();
+        kira();
+    }
+}
+
+function kira(){
+    let d=0,p=0,f=0;
+
+    document.querySelectorAll('#table select').forEach(x=>{
+        if(x.value=="done") d++;
+        else if(x.value=="pending") p++;
+        else f++;
+    });
+
+    done.textContent=d;
+    pending.textContent=p;
+    future.textContent=f;
+
+    chart.data.datasets[0].data=[d,p,f];
+    chart.update();
+}
+
+window.onload=()=>{
+    initChart();
+    kira();
+}
+</script>
+
+</body>
+</html>
